@@ -11,7 +11,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     <CartProvider>
       <header className="sticky top-0 z-20 bg-iron text-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <Link href="/" className="wide truncate text-xl">{settings.name}</Link>
+          <Link href="/" className="wide truncate text-lg min-[360px]:text-xl">{settings.name}</Link>
           <div className="flex shrink-0 items-center gap-1 sm:gap-3">
             <AccountLink />
             <CartButton />
