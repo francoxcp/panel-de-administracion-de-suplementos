@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cover, leadVariant, money, normalize, orderMessage, slugify, whatsappUrl } from "@/lib/format";
+import { cover, leadVariant, money, normalize, orderMessage, parsePrice, slugify, whatsappUrl } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { MAX_BYTES, planVideo } from "@/lib/video-plan";
 
@@ -32,6 +32,14 @@ describe("formato", () => {
   it("escribe precios sin centavos cuando son enteros", () => {
     expect(money(1250, "MXN")).toBe("$1,250");
     expect(money(99.5, "MXN")).toBe("$99.50");
+  });
+  it("entiende los precios como se escriben en Costa Rica", () => {
+    for (const text of ["15000", "15.000", "15,000", "15 000", "₡15.000", "15.000,00"]) expect(parsePrice(text)).toBe(15000);
+    expect(parsePrice("1.250.000")).toBe(1250000);
+    expect(parsePrice("99.5")).toBe(99.5);
+    expect(parsePrice("1,250.75")).toBe(1250.75);
+    for (const text of ["", "abc", "1.2.3", "-5", "15.0000"]) expect(parsePrice(text)).toBeNaN();
+    expect(money(15000, "CRC")).toBe("₡15,000");
   });
   it("ignora acentos al buscar", () => expect(normalize("Proteína")).toBe("proteina"));
   it("crea direcciones únicas y legibles", () => {

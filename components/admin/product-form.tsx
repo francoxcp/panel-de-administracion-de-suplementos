@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { refreshStore } from "@/app/admin/actions";
-import { fileSize, mediaUrl, slugify } from "@/lib/format";
+import { fileSize, mediaUrl, parsePrice, slugify } from "@/lib/format";
 import { MediaError, prepareMedia, type PreparedMedia } from "@/lib/media";
 import { browserClient } from "@/lib/supabase-browser";
 import type { Category, Media, Product } from "@/lib/types";
@@ -20,7 +20,6 @@ type MediaDraft = {
 };
 
 const emptyVariant = (): VariantDraft => ({ id: crypto.randomUUID(), label: "", price: "", compare: "", stock: "", savedStock: null });
-const number = (text: string) => Number(text.replace(/,/g, "").trim());
 
 export function ProductForm({ product, categories }: { product: Product | null; categories: Category[] }) {
   const router = useRouter();
@@ -83,8 +82,8 @@ export function ProductForm({ product, categories }: { product: Product | null; 
     const problems: string[] = [];
     variants.forEach((v, i) => {
       const where = variants.length > 1 ? ` de "${v.label || `presentación ${i + 1}`}"` : "";
-      if (!(number(v.price) > 0)) problems.push(`Escribe el precio${where}.`);
-      else if (v.compare.trim() && !(number(v.compare) > number(v.price))) problems.push(`El precio anterior${where} debe ser mayor que el precio actual.`);
+      if (!(parsePrice(v.price) > 0)) problems.push(`Escribe el precio${where}.`);
+      else if (v.compare.trim() && !(parsePrice(v.compare) > parsePrice(v.price))) problems.push(`El precio anterior${where} debe ser mayor que el precio actual.`);
       if (!/^\d+$/.test(v.stock.trim())) problems.push(`Escribe cuántas piezas tienes${where}. Si no hay, pon 0.`);
       if (variants.length > 1 && !v.label.trim()) problems.push(`Escribe el sabor o tamaño de la presentación ${i + 1}.`);
     });
@@ -146,8 +145,8 @@ export function ProductForm({ product, categories }: { product: Product | null; 
           active: form.get("active") === "on",
           featured: form.get("featured") === "on",
           variants: variants.map((v) => ({
-            id: v.id, label: v.label.trim(), price: number(v.price),
-            compare_at_price: v.compare.trim() ? number(v.compare) : null,
+            id: v.id, label: v.label.trim(), price: parsePrice(v.price),
+            compare_at_price: v.compare.trim() ? parsePrice(v.compare) : null,
             stock: v.stock === v.savedStock ? null : Number(v.stock),
           })),
           media: saved,

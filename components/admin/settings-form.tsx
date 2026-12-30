@@ -35,7 +35,7 @@ export function SettingsForm({ settings, categories }: { settings: Settings; cat
     const whatsapp = digits(String(form.get("whatsapp")));
     const named = rows.map((r) => ({ ...r, name: r.name.trim() })).filter((r) => r.name);
     const fail = (text: string) => setMessage({ ok: false, text });
-    if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 15)) return fail("Escribe el WhatsApp con código de país, por ejemplo 52 55 1234 5678.");
+    if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 15)) return fail("Escribe el WhatsApp con código de país, por ejemplo 506 8888 7777.");
     if (new Set(named.map((r) => r.name.toLowerCase())).size < named.length) return fail("Hay dos categorías con el mismo nombre.");
 
     setBusy(true);
@@ -76,7 +76,7 @@ export function SettingsForm({ settings, categories }: { settings: Settings; cat
         </label>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block font-semibold">WhatsApp con código de país
-            <input name="whatsapp" type="tel" defaultValue={settings.whatsapp} placeholder="52 55 1234 5678" className="field mt-1 font-normal" />
+            <input name="whatsapp" type="tel" defaultValue={settings.whatsapp} placeholder="506 8888 7777" className="field mt-1 font-normal" />
           </label>
           <label className="block font-semibold">Moneda
             <select name="currency" defaultValue={settings.currency} className="field mt-1 font-normal">

@@ -10,6 +10,16 @@ export function money(amount: number, currency: string) {
   }).format(amount);
 }
 
+/** Lee un precio escrito a mano: 15000, 15.000, 15,000, 15 000, ₡15.000,50 o 99.5. Devuelve NaN si no se entiende. */
+export function parsePrice(text: string) {
+  const clean = text.replace(/[\s₡$€]/g, "");
+  if (!/^\d[\d.,]*$/.test(clean)) return NaN;
+  // Un punto o coma final con una o dos cifras son los céntimos; los demás separan miles.
+  const [, whole, cents = ""] = clean.match(/^(.*?)(?:[.,](\d{1,2}))?$/)!;
+  if (!/^(\d+|\d{1,3}([.,]\d{3})+)$/.test(whole)) return NaN;
+  return Number(`${whole.replace(/[.,]/g, "")}.${cents || 0}`);
+}
+
 export function fileSize(bytes: number) {
   const mb = bytes / 1024 / 1024;
   if (mb >= 1024) return `${(mb / 1024).toFixed(1)} GB`;
