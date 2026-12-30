@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cover, leadVariant, money, normalize, orderMessage, parsePrice, slugify, whatsappUrl } from "@/lib/format";
+import { cover, leadVariant, mediaUrl, money, normalize, orderMessage, parsePrice, slugify, whatsappUrl } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { MAX_BYTES, planVideo } from "@/lib/video-plan";
 
@@ -65,6 +65,10 @@ describe("catálogo", () => {
   it("muestra el precio más bajo que sí tiene existencias", () => {
     expect(leadVariant({ variants: [variant(300, 2), variant(100, 0), variant(200, 1)] } as Product).price).toBe(200);
     expect(leadVariant({ variants: [variant(300, 0), variant(100, 0)] } as Product).price).toBe(100);
+  });
+  it("distingue los archivos del almacén de los de prueba", () => {
+    expect(mediaUrl("/prueba/a.webp")).toBe("/prueba/a.webp");
+    expect(mediaUrl("abc/a.webp")).toContain("/storage/v1/object/public/media/abc/a.webp");
   });
   it("no usa el archivo de video como imagen", () => {
     const base = { id: "1", width: 0, height: 0, bytes: 0, position: 0 };

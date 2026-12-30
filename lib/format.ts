@@ -38,6 +38,7 @@ export function slugify(name: string, id: string) {
 export const digits = (phone: string) => phone.replace(/\D/g, "");
 
 export function mediaUrl(path: string) {
+  if (path.startsWith("/")) return path; // datos de prueba: vienen con el sitio, en public/prueba
   return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/${path}`;
 }
 
