@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountLink } from "@/components/account-link";
 import { CartProvider } from "@/components/cart";
 import { CartButton, CartDrawer } from "@/components/cart-drawer";
 import { getSettings } from "@/lib/store";
@@ -11,7 +12,10 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <header className="sticky top-0 z-20 bg-iron text-white">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" className="wide truncate text-xl">{settings.name}</Link>
-          <CartButton />
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <AccountLink />
+            <CartButton />
+          </div>
         </div>
       </header>
       <main>{children}</main>

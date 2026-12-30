@@ -43,6 +43,7 @@ export default function LoginPage() {
         {error && <p role="alert" className="font-semibold text-plate-red">{error}</p>}
         <button disabled={busy} className="btn btn-main w-full">{busy ? "Entrando…" : "Entrar"}</button>
       </form>
+      <a href="/" className="mt-4 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Volver a la tienda</a>
     </main>
   );
 }
