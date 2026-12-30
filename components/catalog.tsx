@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { leadVariant, normalize } from "@/lib/format";
 import { animateChange } from "@/lib/motion";
 import { plate } from "@/lib/plates";
@@ -19,6 +19,23 @@ export function Catalog({ settings, categories, products }: { settings: Settings
   const [sort, setSort] = useState<Sort>("destacados");
   const [offers, setOffers] = useState(false);
   const section = useRef<HTMLElement>(null);
+
+  // La categoría y la búsqueda viven en la dirección: se conservan al volver de un producto y se pueden compartir.
+  const loaded = useRef(false);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const saved = categories.find((c) => normalize(c.name) === normalize(params.get("categoria") ?? ""));
+    if (saved) setCategory(saved.id);
+    setQuery(params.get("buscar") ?? "");
+  }, [categories]);
+  useEffect(() => {
+    if (!loaded.current) { loaded.current = true; return; }
+    const params = new URLSearchParams();
+    const name = categories.find((c) => c.id === category)?.name;
+    if (name) params.set("categoria", normalize(name));
+    if (query.trim()) params.set("buscar", query.trim());
+    window.history.replaceState(null, "", params.size ? `/?${params}` : "/");
+  }, [category, query, categories]);
 
   const used = useMemo(() => {
     const ids = new Set(products.map((p) => p.category_id));

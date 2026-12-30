@@ -8,7 +8,7 @@ import { cover, leadVariant, mediaUrl, money, normalize } from "@/lib/format";
 import { browserClient } from "@/lib/supabase-browser";
 import type { Product } from "@/lib/types";
 
-export function ProductList({ products, currency, needsWhatsapp }: { products: Product[]; currency: string; needsWhatsapp: boolean }) {
+export function ProductList({ products, currency }: { products: Product[]; currency: string }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -29,11 +29,6 @@ export function ProductList({ products, currency, needsWhatsapp }: { products: P
 
   return (
     <>
-      {needsWhatsapp && (
-        <p className="mb-6 rounded-2xl bg-plate-yellow px-4 py-3 font-semibold">
-          Para recibir pedidos, <Link href="/admin/ajustes" className="underline underline-offset-4">agrega tu número de WhatsApp</Link>.
-        </p>
-      )}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="wide text-3xl">Productos</h1>
         <Link href="/admin/productos/nuevo" className="btn btn-main w-full sm:w-auto">Agregar producto</Link>

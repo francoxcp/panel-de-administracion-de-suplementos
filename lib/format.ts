@@ -1,4 +1,4 @@
-import type { Media, PlacedOrder, Product } from "./types";
+import type { Delivery, Media, Order, Payment, PlacedOrder, Product, Settings } from "./types";
 
 export function money(amount: number, currency: string) {
   return new Intl.NumberFormat("es-MX", {
@@ -59,16 +59,56 @@ export function whatsappUrl(phone: string, text: string) {
   return `https://wa.me/${digits(phone)}?text=${encodeURIComponent(text)}`;
 }
 
-export function orderMessage(order: PlacedOrder, customer: { name: string; notes: string }, currency: string) {
-  const lines = order.items.map(
-    (i) => `• ${i.quantity} x ${[i.name, i.label].filter(Boolean).join(", ")}: ${money(i.price * i.quantity, currency)}`,
-  );
+export const PAYMENTS: Record<Payment, string> = { sinpe: "SINPE Móvil", transferencia: "Transferencia bancaria", efectivo: "Efectivo" };
+export const DELIVERIES: Record<Delivery, string> = { envio: "Envío a domicilio", retiro: "Retiro en el local" };
+
+export function paymentsOf(s: Settings) {
+  return [s.sinpe_phone && "sinpe", s.bank_info && "transferencia", s.accepts_cash && "efectivo"].filter(Boolean) as Payment[];
+}
+export function deliveriesOf(s: Settings) {
+  return [s.offers_delivery && "envio", s.offers_pickup && "retiro"].filter(Boolean) as Delivery[];
+}
+
+/** Costo de envío. La base de datos hace el mismo cálculo y rechaza el pedido si no coincide. */
+export function shippingFor(s: Settings, delivery: Delivery, subtotal: number) {
+  if (delivery !== "envio" || (s.free_shipping_from !== null && subtotal >= s.free_shipping_from)) return 0;
+  return s.shipping_cost;
+}
+
+/** Teléfono 50688887777 o 88887777 como 8888 7777; otros largos quedan igual. */
+export const showPhone = (phone: string) => phone.replace(/^(506)?(\d{4})(\d{4})$/, "$2 $3");
+
+/** Número del cliente listo para WhatsApp: si lo escribió sin código de país, usa el de la tienda. */
+export function customerWhatsapp(phone: string, store: string) {
+  return phone.length <= 8 && store.length > 8 ? store.slice(0, store.length - 8) + phone : phone;
+}
+
+const itemLines = (order: PlacedOrder, currency: string) =>
+  order.items.map((i) => `• ${i.quantity} x ${[i.name, i.label].filter(Boolean).join(", ")}: ${money(i.price * i.quantity, currency)}`);
+
+/** Mensaje del cliente a la tienda. */
+export function orderMessage(order: PlacedOrder, currency: string, link: string) {
   return [
-    `Hola, soy ${customer.name}. Quiero hacer el pedido #${order.number}:`,
+    `Hola, soy ${order.name}. Hice el pedido #${order.number}:`,
     "",
-    ...lines,
+    ...itemLines(order, currency),
+    ...(order.shipping ? [`• Envío: ${money(order.shipping, currency)}`] : []),
     "",
     `*Total: ${money(order.total, currency)}*`,
-    ...(customer.notes ? ["", `Nota: ${customer.notes}`] : []),
+    ...(order.delivery ? [DELIVERIES[order.delivery]] : []),
+    ...(order.payment ? [`Pago: ${PAYMENTS[order.payment]}`] : []),
+    "",
+    link,
   ].join("\n");
+}
+
+/** Mensaje de la tienda al cliente, según cómo va su pedido. */
+export function statusMessage(order: Pick<Order, "number" | "customer_name" | "status" | "delivery">, store: string, link: string) {
+  const news = {
+    pendiente: "Recibimos tu pedido.",
+    pagado: order.delivery === "retiro" ? "Confirmamos tu pago. Ya puedes pasar por tu pedido." : "Confirmamos tu pago y estamos preparando tu pedido.",
+    entregado: "Tu pedido fue entregado. ¡Gracias por tu compra!",
+    cancelado: "Tu pedido fue cancelado.",
+  }[order.status];
+  return `Hola, ${order.customer_name}. Te escribimos de ${store} por tu pedido #${order.number}. ${news}\n\n${link}`;
 }

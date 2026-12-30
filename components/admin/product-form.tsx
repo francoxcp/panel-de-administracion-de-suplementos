@@ -155,7 +155,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
       if (error) throw error;
       await removeFiles(new Set(saved.flatMap((m) => [m.path, m.thumb_path])));
       await refreshStore();
-      router.push("/admin");
+      router.push("/admin/productos");
       router.refresh();
     } catch (error) {
       console.error(error);
@@ -181,13 +181,13 @@ export function ProductForm({ product, categories }: { product: Product | null; 
     }
     await removeFiles(new Set());
     await refreshStore();
-    router.push("/admin");
+    router.push("/admin/productos");
     router.refresh();
   }
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-3xl">
-      <Link href="/admin" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Volver a productos</Link>
+      <Link href="/admin/productos" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Volver a productos</Link>
       <h1 className="wide text-3xl">{product ? "Editar producto" : "Agregar producto"}</h1>
 
       <section className="mt-8">

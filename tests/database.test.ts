@@ -22,8 +22,14 @@ describe.skipIf(!local)("base de datos", () => {
     id: product, slug: `prueba-${product}`, name: "Prueba", brand: "", description: "", category_id: null, active: true, featured: false,
     variants: [{ id: variant, label: "300 g", price: 400, compare_at_price: null, stock: 5, ...v }], media: [], ...over,
   });
-  const order = (quantity: number, id = variant, tel = phone) =>
-    anon.rpc("create_order", { p_name: "Ana", p_phone: tel, p_notes: "", p_items: [{ variant_id: id, quantity, price: 1 }] });
+  let settings: Record<string, unknown>;
+  // Cada pedido viene de otra conexión, salvo en la prueba del límite por conexión.
+  const from = (ip: string) => createClient(url, publicKey, { auth: { persistSession: false }, global: { headers: { "x-forwarded-for": ip, "cf-connecting-ip": ip } } });
+  const order = (quantity: number, over: Record<string, unknown> = {}, client = from(randomUUID())) =>
+    client.rpc("place_order", { p: {
+      id: randomUUID(), name: "Ana", phone, notes: "", delivery: "envio", address: "San José, Barrio Escalante", payment: "efectivo",
+      total: 400 * quantity + 2000, items: [{ variant_id: variant, quantity, price: 1 }], ...over,
+    } });
   const stock = async () => (await admin.from("product_variants").select("stock").eq("id", variant).single()).data!.stock;
 
   beforeAll(async () => {
@@ -37,8 +43,14 @@ describe.skipIf(!local)("base de datos", () => {
       const login = await client.auth.signInWithPassword({ email, password: "prueba-123456" });
       if (login.error) throw login.error;
     }
+    settings = (await service.from("store_settings").select("*").single()).data ?? (await admin.from("store_settings").select("*").single()).data!;
+    await admin.from("store_settings").update({
+      offers_delivery: true, shipping_cost: 2000, free_shipping_from: 1500, offers_pickup: false, accepts_cash: true, sinpe_phone: "", bank_info: "",
+    }).eq("id", true).throwOnError();
   });
   afterAll(async () => {
+    const { id: _, ...original } = settings;
+    await admin.from("store_settings").update(original).eq("id", true);
     await admin.from("orders").delete().like("phone", `%${phone}`);
     await admin.from("products").delete().eq("id", product);
     for (const id of users) await service.auth.admin.deleteUser(id);
@@ -63,16 +75,51 @@ describe.skipIf(!local)("base de datos", () => {
   });
 
   it("calcula el total con el precio real y no con el del navegador", async () => {
-    const { data, error } = await order(2);
+    expect((await order(2, { total: 2 })).error?.message).toContain("precios cambiaron");
+    const { data: id, error } = await order(2);
     expect(error).toBeNull();
-    expect(data.total).toBe(800);
+    const { data } = await anon.rpc("get_order", { p_id: id });
+    expect(data).toMatchObject({ total: 2800, shipping: 2000, status: "pendiente", items: [{ price: 400, quantity: 2 }] });
+    // El enlace del pedido no revela datos de contacto.
+    expect(JSON.stringify(data)).not.toContain(phone);
+    expect(JSON.stringify(data)).not.toContain("Escalante");
+    expect((await anon.rpc("get_order", { p_id: randomUUID() })).data).toBeNull();
   });
 
-  it("rechaza pedidos sin existencias, negativos o vacíos", async () => {
+  it("regala el envío desde el monto configurado y no lo cobra al retirar", async () => {
+    const tel = `2${phone}`;
+    expect((await order(4, { phone: tel, total: 1600 })).error).toBeNull();
+    expect((await order(1, { phone: tel, delivery: "retiro", total: 400 })).error?.message).toContain("recibir");
+    await admin.from("store_settings").update({ offers_pickup: true }).eq("id", true).throwOnError();
+    expect((await order(1, { phone: tel, delivery: "retiro", total: 400 })).error).toBeNull();
+  });
+
+  it("repetir el mismo envío no crea otro pedido", async () => {
+    const id = randomUUID(), tel = `3${phone}`;
+    const results = await Promise.all([order(1, { id, phone: tel }), order(1, { id, phone: tel })]);
+    expect(results.map((r) => r.data)).toEqual([id, id]);
+    expect((await admin.from("orders").select("id, items:order_items(id)").eq("phone", tel)).data).toMatchObject([{ id, items: [{}] }]);
+  });
+
+  it("rechaza pedidos sin existencias, negativos, vacíos o incompletos", async () => {
     expect((await order(6)).error?.message).toBe("Solo quedan 5 de Prueba 300 g");
-    expect((await order(-1)).error).not.toBeNull();
-    expect((await order(1, randomUUID())).error).not.toBeNull();
-    expect((await anon.rpc("create_order", { p_name: "A", p_phone: phone, p_notes: "", p_items: [] })).error).not.toBeNull();
+    for (const bad of [
+      { items: [{ variant_id: variant, quantity: -1 }] }, { items: [{ variant_id: randomUUID(), quantity: 1 }] }, { items: [] }, { items: null },
+      { address: "" }, { delivery: null }, { delivery: "otro" }, { payment: "sinpe" }, { payment: null }, { phone: "abc" }, { phone: null }, { name: " " }, { id: null }, { total: null },
+    ]) expect((await order(1, bad)).error, JSON.stringify(bad)).not.toBeNull();
+  });
+
+  it("frena muchos pedidos desde la misma conexión", async () => {
+    const client = from(randomUUID());
+    for (let i = 0; i < 15; i++) expect((await order(1, { phone: `4${String(i).padStart(2, "0")}${phone}` }, client)).error).toBeNull();
+    expect((await order(1, { phone: `499${phone}` }, client)).error?.message).toContain("conexión");
+    expect((await admin.from("order_attempts").select("*")).error).not.toBeNull();
+  });
+
+  it("solo el administrador ve las cifras de ventas", async () => {
+    expect((await anon.rpc("store_summary")).error).not.toBeNull();
+    expect((await stranger.rpc("store_summary")).data).toMatchObject({ sales: 0, orders: 0, pending: 0, top: [] });
+    expect((await admin.rpc("store_summary")).data.pending).toBeGreaterThan(0);
   });
 
   it("descuenta existencias una sola vez y las regresa al cancelar", async () => {
@@ -99,7 +146,7 @@ describe.skipIf(!local)("base de datos", () => {
 
   it("frena los pedidos repetidos del mismo teléfono", async () => {
     const tel = `1${phone}`;
-    for (let i = 0; i < 5; i++) expect((await order(1, variant, tel)).error).toBeNull();
-    expect((await order(1, variant, tel)).error?.message).toContain("varios pedidos");
+    for (let i = 0; i < 5; i++) expect((await order(1, { phone: tel })).error).toBeNull();
+    expect((await order(1, { phone: tel })).error?.message).toContain("varios pedidos");
   });
 });

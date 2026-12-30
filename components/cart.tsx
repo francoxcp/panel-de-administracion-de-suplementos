@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { browserClient } from "@/lib/supabase-browser";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 export type CartItem = {
   variantId: string;
@@ -22,6 +23,10 @@ type Cart = {
   add: (item: CartItem, show?: boolean) => void;
   setQuantity: (variantId: string, quantity: number) => void;
   clear: () => void;
+  /** Pone al día precios y existencias. Devuelve true si algo cambió. */
+  sync: () => Promise<boolean>;
+  changed: boolean;
+  ready: boolean;
 };
 
 const CartContext = createContext<Cart | null>(null);
@@ -31,6 +36,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
+  const [changed, setChanged] = useState(false);
+  const latest = useRef(items);
+  latest.current = items;
 
   useEffect(() => {
     try {
@@ -71,13 +79,32 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clear = useCallback(() => setItems([]), []);
 
+  const sync = useCallback(async () => {
+    const list = latest.current;
+    if (!list.length) return false;
+    const { data, error } = await browserClient().from("product_variants")
+      .select("id, price, stock").in("id", list.map((i) => i.variantId));
+    if (error) return false; // sin conexión: al comprar se vuelve a revisar
+    const current = new Map(data.map((v) => [v.id as string, v]));
+    const refresh = (all: CartItem[]) => all.flatMap((i) => {
+      if (!list.some((x) => x.variantId === i.variantId)) return [i]; // se agregó mientras tanto
+      const v = current.get(i.variantId);
+      return v && v.stock > 0 ? [{ ...i, price: v.price, stock: v.stock, quantity: Math.min(i.quantity, v.stock) }] : [];
+    });
+    const next = refresh(list);
+    const different = next.length < list.length || next.some((n, k) => n.price !== list[k].price || n.quantity !== list[k].quantity);
+    setItems(refresh);
+    setChanged(different);
+    return different;
+  }, []);
+
   const value = useMemo(
     () => ({
-      items, open, setOpen, add, setQuantity, clear,
+      items, open, setOpen, add, setQuantity, clear, sync, changed, ready,
       count: items.reduce((n, i) => n + i.quantity, 0),
       total: items.reduce((n, i) => n + i.quantity * i.price, 0),
     }),
-    [items, open, add, setQuantity, clear],
+    [items, open, add, setQuantity, clear, sync, changed, ready],
   );
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

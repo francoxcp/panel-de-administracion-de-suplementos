@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/buy-box";
 import { Gallery } from "@/components/gallery";
+import { ShareButton } from "@/components/share-button";
 import { Shelf } from "@/components/shelf";
-import { cover, mediaUrl } from "@/lib/format";
+import { cover, leadVariant, mediaUrl } from "@/lib/format";
 import { getCategories, getProduct, getProducts, getSettings } from "@/lib/store";
 
 export const revalidate = 60;
@@ -34,8 +35,22 @@ export default async function ProductPage({ params }: Props) {
     .slice(0, 8);
   const category = categories.find((c) => c.id === product.category_id);
 
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const lead = leadVariant(product);
+  const schema = lead && {
+    "@context": "https://schema.org", "@type": "Product", name: product.name, description: product.description || undefined,
+    brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
+    image: product.media.filter((m) => m.kind === "image").map((m) => new URL(mediaUrl(m.path), site || "http://localhost").href),
+    offers: {
+      "@type": "Offer", price: lead.price, priceCurrency: settings.currency, url: `${site}/producto/${product.slug}`,
+      availability: `https://schema.org/${lead.stock > 0 ? "InStock" : "OutOfStock"}`,
+    },
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+      {/* < escapado: una descripción no puede cerrar la etiqueta y meter código. */}
+      {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />}
       <Link href="/" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
         Volver al catálogo
       </Link>
@@ -45,6 +60,7 @@ export default async function ProductPage({ params }: Props) {
           <p className="text-steel">{[product.brand, category?.name].filter(Boolean).join(", ")}</p>
           <h1 className="wide mt-1 text-3xl leading-tight sm:text-4xl">{product.name}</h1>
           <BuyBox product={product} currency={settings.currency} />
+          <ShareButton title={product.name} />
           {product.description && (
             <div className="mt-8 border-t border-knurl pt-6">
               <h2 className="text-lg font-semibold">Descripción</h2>

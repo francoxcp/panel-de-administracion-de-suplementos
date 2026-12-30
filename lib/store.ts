@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
-import type { Category, Product, Settings } from "./types";
+import type { Category, PlacedOrder, Product, Settings } from "./types";
 
 // Lectura pública sin sesión: permite guardar las páginas en caché.
 const db = () =>
@@ -46,3 +46,10 @@ export const getProduct = cache(async (slug: string): Promise<Product | null> =>
   if (error) throw new Error(`No se pudo leer el producto: ${error.message}`);
   return data;
 });
+
+/** Pedido por su enlace privado. Nunca se guarda en caché. */
+export async function getOrder(id: string): Promise<PlacedOrder | null> {
+  const { data, error } = await db().rpc("get_order", { p_id: id });
+  if (error) throw new Error(`No se pudo leer el pedido: ${error.message}`);
+  return data;
+}

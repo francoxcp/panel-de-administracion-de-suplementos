@@ -1,3 +1,4 @@
+import { PasswordForm } from "@/components/admin/password-form";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { fileSize } from "@/lib/format";
 import { requireAdmin } from "@/lib/supabase-server";
@@ -15,6 +16,7 @@ export default async function SettingsPage() {
   return (
     <>
       <SettingsForm settings={settings.data as Settings} categories={categories.data as Category[]} />
+      <PasswordForm />
       <section className="mt-12 border-t border-knurl pt-6">
         <h2 className="text-xl font-bold">Espacio usado</h2>
         <p className="mt-1">{media.data.length === 0 ? "Aún no hay fotos ni videos." : `${fileSize(bytes)} en ${media.data.length} fotos y videos.`}</p>

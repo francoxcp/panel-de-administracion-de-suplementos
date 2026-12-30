@@ -11,11 +11,11 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
     title: { default: s.name, template: `%s | ${s.name}` },
     description: s.tagline,
-    openGraph: { siteName: s.name, locale: "es", type: "website" },
+    openGraph: { siteName: s.name, locale: "es_CR", type: "website" },
   };
 }
 
-export const viewport: Viewport = { themeColor: "#17212e" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

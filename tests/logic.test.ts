@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cover, leadVariant, mediaUrl, money, normalize, orderMessage, parsePrice, slugify, whatsappUrl } from "@/lib/format";
-import type { Product } from "@/lib/types";
+import { customerWhatsapp, deliveriesOf, paymentsOf, shippingFor, showPhone, cover, leadVariant, mediaUrl, money, normalize, orderMessage, parsePrice, slugify, whatsappUrl } from "@/lib/format";
+import type { PlacedOrder, Product, Settings } from "@/lib/types";
 import { MAX_BYTES, planVideo } from "@/lib/video-plan";
 
 const MB = 1024 * 1024;
@@ -47,15 +47,18 @@ describe("formato", () => {
     expect(slugify("★★", "abcdef12-0")).toBe("producto-abcdef");
   });
   it("arma el mensaje de WhatsApp con el total", () => {
-    const text = orderMessage(
-      { number: 1001, total: 1300, items: [{ name: "Creatina", label: "300 g", price: 400, quantity: 2 }, { name: "Straps", label: "", price: 500, quantity: 1 }] },
-      { name: "Ana", notes: "Paso por la tarde" }, "MXN",
-    );
+    const order: PlacedOrder = {
+      id: "x", number: 1001, name: "Ana", status: "pendiente", delivery: "envio", payment: "sinpe", shipping: 100, created_at: "", total: 1400,
+      items: [{ name: "Creatina", label: "300 g", price: 400, quantity: 2 }, { name: "Straps", label: "", price: 500, quantity: 1 }],
+    };
+    const text = orderMessage(order, "MXN", "https://tienda.test/pedido/x");
     expect(text).toContain("pedido #1001");
     expect(text).toContain("• 2 x Creatina, 300 g: $800");
     expect(text).toContain("• 1 x Straps: $500");
-    expect(text).toContain("*Total: $1,300*");
-    expect(text).toContain("Nota: Paso por la tarde");
+    expect(text).toContain("*Total: $1,400*");
+    expect(text).toContain("• Envío: $100");
+    expect(text).toContain("Pago: SINPE Móvil");
+    expect(text).toContain("https://tienda.test/pedido/x");
     expect(whatsappUrl("+52 55 1234 5678", "a & b")).toBe("https://wa.me/525512345678?text=a%20%26%20b");
   });
 });
@@ -74,5 +77,24 @@ describe("catálogo", () => {
     const base = { id: "1", width: 0, height: 0, bytes: 0, position: 0 };
     expect(cover([{ ...base, kind: "video", path: "a.mp4", thumb_path: null }])).toBeNull();
     expect(cover([{ ...base, kind: "video", path: "a.mp4", thumb_path: "a.webp" }])).toBe("a.webp");
+  });
+});
+
+describe("entrega y pago", () => {
+  const s = { offers_delivery: true, offers_pickup: false, shipping_cost: 2500, free_shipping_from: 40000, sinpe_phone: "88887777", bank_info: "", accepts_cash: false } as Settings;
+  it("cobra el envío hasta el monto gratis, y nunca al retirar", () => {
+    expect(shippingFor(s, "envio", 39999)).toBe(2500);
+    expect(shippingFor(s, "envio", 40000)).toBe(0);
+    expect(shippingFor({ ...s, free_shipping_from: null }, "envio", 90000)).toBe(2500);
+    expect(shippingFor(s, "retiro", 100)).toBe(0);
+  });
+  it("ofrece solo lo que la tienda configuró", () => {
+    expect(paymentsOf(s)).toEqual(["sinpe"]);
+    expect(deliveriesOf(s)).toEqual(["envio"]);
+  });
+  it("completa el código de país del cliente y muestra el número legible", () => {
+    expect(customerWhatsapp("88887777", "50660001111")).toBe("50688887777");
+    expect(customerWhatsapp("15551234567", "50660001111")).toBe("15551234567");
+    expect(showPhone("50688887777")).toBe("8888 7777");
   });
 });
