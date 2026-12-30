@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/buy-box";
 import { Gallery } from "@/components/gallery";
+import { Shelf } from "@/components/shelf";
 import { cover, mediaUrl } from "@/lib/format";
-import { getCategories, getProduct, getSettings } from "@/lib/store";
+import { getCategories, getProduct, getProducts, getSettings } from "@/lib/store";
 
 export const revalidate = 60;
 export const generateStaticParams = async () => [];
@@ -23,10 +24,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const [product, settings, categories] = await Promise.all([
-    getProduct((await params).slug), getSettings(), getCategories(),
+  const [product, settings, categories, all] = await Promise.all([
+    getProduct((await params).slug), getSettings(), getCategories(), getProducts(),
   ]);
   if (!product) notFound();
+  const related = all
+    .filter((p) => p.id !== product.id && p.variants.some((v) => v.stock > 0))
+    .sort((a, b) => Number(b.category_id === product.category_id) - Number(a.category_id === product.category_id))
+    .slice(0, 8);
   const category = categories.find((c) => c.id === product.category_id);
 
   return (
@@ -42,18 +47,19 @@ export default async function ProductPage({ params }: Props) {
           <BuyBox product={product} currency={settings.currency} />
           {product.description && (
             <div className="mt-8 border-t border-knurl pt-6">
-              <h2 className="text-lg font-bold">Descripción</h2>
+              <h2 className="text-lg font-semibold">Descripción</h2>
               <p className="mt-2 max-w-prose whitespace-pre-line leading-relaxed">{product.description}</p>
             </div>
           )}
           {settings.delivery_info && (
             <div className="mt-6 border-t border-knurl pt-6">
-              <h2 className="text-lg font-bold">Entrega</h2>
+              <h2 className="text-lg font-semibold">Entrega</h2>
               <p className="mt-2 max-w-prose whitespace-pre-line leading-relaxed">{settings.delivery_info}</p>
             </div>
           )}
         </div>
       </div>
+      {related.length > 0 && <Shelf title="También te puede servir" products={related} currency={settings.currency} />}
     </div>
   );
 }

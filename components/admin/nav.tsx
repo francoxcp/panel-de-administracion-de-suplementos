@@ -16,12 +16,12 @@ export function AdminNav({ pending }: { pending: number }) {
     window.location.assign("/admin/entrar");
   }
   return (
-    <header className="bg-iron text-white">
+    <header className="sticky top-0 z-20 bg-white/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 py-2 sm:px-6">
         <nav aria-label="Panel" className="-ml-3 flex">
           {links.map((l) => (
             <Link key={l.href} href={l.href} aria-current={l.active ? "page" : undefined}
-              className="flex min-h-11 items-center gap-1.5 rounded-md px-3 font-bold text-knurl aria-[current=page]:text-white aria-[current=page]:underline aria-[current=page]:decoration-4 aria-[current=page]:underline-offset-8">
+              className="flex min-h-11 items-center gap-1.5 rounded-full px-4 font-semibold transition-colors duration-300 hover:bg-iron/8 aria-[current=page]:bg-iron aria-[current=page]:text-white">
               {l.label}
               {l.href === "/admin/pedidos" && pending > 0 && (
                 <span className="tabular rounded-full bg-plate-red px-2 text-sm text-white" aria-label={`${pending} pendientes`}>{pending}</span>

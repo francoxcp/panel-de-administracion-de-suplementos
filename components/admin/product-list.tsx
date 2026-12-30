@@ -30,7 +30,7 @@ export function ProductList({ products, currency, needsWhatsapp }: { products: P
   return (
     <>
       {needsWhatsapp && (
-        <p className="mb-6 rounded-md bg-plate-yellow px-4 py-3 font-semibold">
+        <p className="mb-6 rounded-2xl bg-plate-yellow px-4 py-3 font-semibold">
           Para recibir pedidos, <Link href="/admin/ajustes" className="underline underline-offset-4">agrega tu número de WhatsApp</Link>.
         </p>
       )}
@@ -44,19 +44,19 @@ export function ProductList({ products, currency, needsWhatsapp }: { products: P
         <>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar producto" aria-label="Buscar producto" className="field mt-6" />
           {error && <p role="alert" className="mt-4 font-semibold text-plate-red">{error}</p>}
-          <ul className="mt-4 divide-y divide-knurl">
+          <ul className="mt-5 space-y-2">
             {shown.map((p) => {
               const image = cover(p.media);
               const stock = p.variants.reduce((n, v) => n + v.stock, 0);
               const lead = leadVariant(p);
               return (
-                <li key={p.id} className="flex items-center gap-3 py-3 sm:gap-4">
+                <li key={p.id} className="flex items-center gap-3 rounded-2xl bg-white p-3 pr-4 transition-shadow duration-300 hover:shadow-[0_8px_28px_rgb(22_32_44/0.09)] sm:gap-4">
                   <Link href={`/admin/productos/${p.id}`} className="group flex min-w-0 flex-1 items-center gap-4">
-                    <span className="h-16 w-16 shrink-0 overflow-hidden rounded bg-white">
+                    <span className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white">
                       {image && <img src={mediaUrl(image)} alt="" loading="lazy" className="h-full w-full object-cover" />}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate font-bold group-hover:underline">{p.name}</span>
+                      <span className="block line-clamp-2 font-bold group-hover:underline">{p.name}</span>
                       <span className="tabular block text-steel">
                         {lead && money(lead.price, currency)}{", "}
                         <span className={stock === 0 ? "font-bold text-plate-red" : ""}>{stock === 0 ? "agotado" : `${stock} en existencia`}</span>
@@ -64,8 +64,8 @@ export function ProductList({ products, currency, needsWhatsapp }: { products: P
                     </span>
                   </Link>
                   <label className="flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold">
-                    <input type="checkbox" className="h-5 w-5 accent-plate-green" checked={p.active} disabled={busy === p.id} onChange={() => toggle(p)} aria-label={`Mostrar ${p.name} en la tienda`} />
-                    {p.active ? "Visible" : "Oculto"}
+                    <input type="checkbox" className="switch" checked={p.active} disabled={busy === p.id} onChange={() => toggle(p)} aria-label={`Mostrar ${p.name} en la tienda`} />
+                    <span className="w-14">{p.active ? "Visible" : "Oculto"}</span>
                   </label>
                 </li>
               );

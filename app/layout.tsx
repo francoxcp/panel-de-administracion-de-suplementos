@@ -19,7 +19,7 @@ export const viewport: Viewport = { themeColor: "#17212e" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={archivo.variable}>
+    <html lang="es" data-scroll-behavior="smooth" className={archivo.variable}>
       <body>{children}</body>
     </html>
   );

@@ -5,15 +5,16 @@ import { browserClient } from "@/lib/supabase-browser";
 import { digits, mediaUrl, money, orderMessage, whatsappUrl } from "@/lib/format";
 import type { PlacedOrder, Settings } from "@/lib/types";
 import { useCart } from "./cart";
+import { BagIcon, CloseIcon } from "./icons";
 
 export function CartButton() {
   const { count, setOpen } = useCart();
   return (
-    <button onClick={() => setOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-md px-2 font-bold hover:underline">
-      Carrito
-      <span className="tabular grid h-7 min-w-7 place-items-center rounded-full bg-white px-1.5 text-sm text-iron" aria-label={`${count} productos`}>
-        {count}
-      </span>
+    <button onClick={() => setOpen(true)} aria-label={`Carrito, ${count} ${count === 1 ? "producto" : "productos"}`} className="relative grid h-11 w-11 place-items-center rounded-full transition-colors hover:bg-iron/8">
+      <BagIcon />
+      {count > 0 && (
+        <span key={count} className="pop tabular absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-plate-red px-1 text-xs font-bold text-white">{count}</span>
+      )}
     </button>
   );
 }
@@ -65,12 +66,12 @@ export function CartDrawer({ settings }: { settings: Settings }) {
       aria-label="Carrito"
       onClose={() => { setOpen(false); setSent(null); setError(""); }}
       onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
-      className="drawer m-0 ml-auto h-dvh max-h-none w-full max-w-md bg-chalk backdrop:bg-iron/60"
+      className="drawer m-0 ml-auto h-dvh max-h-none w-full max-w-md bg-chalk shadow-2xl sm:rounded-l-3xl"
     >
       <div className="flex h-full flex-col">
-        <div className="flex items-center justify-between bg-iron px-5 py-3 text-white">
+        <div className="flex items-center justify-between py-3 pl-5 pr-3">
           <h2 className="wide text-xl">Tu carrito</h2>
-          <button onClick={() => setOpen(false)} className="min-h-11 px-2 font-bold underline underline-offset-4">Cerrar</button>
+          <button onClick={() => setOpen(false)} aria-label="Cerrar carrito" className="grid h-11 w-11 place-items-center rounded-full transition-colors hover:bg-iron/8"><CloseIcon /></button>
         </div>
 
         {sent ? (
@@ -88,15 +89,15 @@ export function CartDrawer({ settings }: { settings: Settings }) {
           <div className="flex-1 overflow-y-auto">
             <ul className="divide-y divide-knurl px-5">
               {items.map((item) => (
-                <li key={item.variantId} className="flex gap-4 py-4">
-                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded bg-white">
+                <li key={item.variantId} className="fade-in flex gap-4 py-4">
+                  <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white">
                     {item.image && <img src={mediaUrl(item.image)} alt="" className="h-full w-full object-cover" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-bold leading-snug">{item.name}</p>
                     {item.label && <p className="text-steel">{item.label}</p>}
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      <div className="flex items-center rounded-md bg-white ring-1 ring-knurl">
+                      <div className="flex items-center rounded-full bg-white ring-1 ring-knurl">
                         <button className="h-11 w-11 text-xl" aria-label={`Quitar uno de ${item.name}`} onClick={() => setQuantity(item.variantId, item.quantity - 1)}>−</button>
                         <span className="tabular w-7 text-center font-bold">{item.quantity}</span>
                         <button className="h-11 w-11 text-xl disabled:opacity-30" aria-label={`Agregar uno de ${item.name}`} disabled={item.quantity >= Math.min(item.stock, 99)} onClick={() => setQuantity(item.variantId, item.quantity + 1)}>+</button>
@@ -107,7 +108,7 @@ export function CartDrawer({ settings }: { settings: Settings }) {
                 </li>
               ))}
             </ul>
-            <form onSubmit={submit} className="space-y-4 border-t border-knurl bg-white p-5">
+            <form onSubmit={submit} className="space-y-4 rounded-t-3xl bg-white p-5">
               <p className="flex items-baseline justify-between">
                 <span className="text-lg font-bold">Total</span>
                 <span className="wide tabular text-2xl">{money(total, settings.currency)}</span>

@@ -24,7 +24,7 @@ export function AccountLink() {
   }, []);
 
   return (
-    <a href="/admin" className="inline-flex min-h-11 items-center rounded-md px-2 font-bold hover:underline">
+    <a href="/admin" className="inline-flex min-h-11 items-center rounded-full px-3 font-semibold transition-colors hover:bg-iron/8">
       {isAdmin ? "Panel" : "Entrar"}
     </a>
   );

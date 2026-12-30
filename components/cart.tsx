@@ -19,7 +19,7 @@ type Cart = {
   total: number;
   open: boolean;
   setOpen: (open: boolean) => void;
-  add: (item: CartItem) => void;
+  add: (item: CartItem, show?: boolean) => void;
   setQuantity: (variantId: string, quantity: number) => void;
   clear: () => void;
 };
@@ -51,14 +51,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, ready]);
 
-  const add = useCallback((item: CartItem) => {
+  const add = useCallback((item: CartItem, show = true) => {
     setItems((list) => {
       const current = list.find((i) => i.variantId === item.variantId);
       if (!current) return [...list, item];
       const quantity = Math.min(item.stock, 99, current.quantity + item.quantity);
       return list.map((i) => (i === current ? { ...item, quantity } : i));
     });
-    setOpen(true);
+    if (show) setOpen(true);
   }, []);
 
   const setQuantity = useCallback((variantId: string, quantity: number) => {

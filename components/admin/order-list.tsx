@@ -49,7 +49,7 @@ export function OrderList({ orders, currency }: { orders: Order[]; currency: str
       )}
       <ul className="mt-6 space-y-4">
         {shown.map((o) => (
-          <li key={o.id} className="rounded-md bg-white p-4 sm:p-5">
+          <li key={o.id} className="rounded-2xl bg-white p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold">#{o.number}, {o.customer_name}</h2>

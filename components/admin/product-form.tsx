@@ -195,14 +195,14 @@ export function ProductForm({ product, categories }: { product: Product | null; 
         <p className="mt-1 text-steel">Se optimizan solos sin perder calidad visible. El primero es la portada. Videos de hasta 90 segundos.</p>
         <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {media.map((m, i) => (
-            <li key={m.id}>
-              <div className="relative aspect-square overflow-hidden rounded bg-white">
+            <li key={m.id} className="fade-in">
+              <div className="relative aspect-square overflow-hidden rounded-2xl bg-white">
                 {m.preview ? <img src={m.preview} alt={`${m.kind === "video" ? "Video" : "Foto"} ${i + 1}`} className="h-full w-full object-cover" /> : (
                   <span className="grid h-full place-items-center px-3 text-center font-semibold" role="status">
                     {m.progress === undefined ? "Video" : `Optimizando${m.kind === "video" ? ` ${Math.round(m.progress * 100)}%` : ""}…`}
                   </span>
                 )}
-                {i === 0 && m.progress === undefined && <span className="absolute left-0 top-2 rounded-r bg-plate-blue px-2 py-0.5 text-sm font-bold text-white">Portada</span>}
+                {i === 0 && m.progress === undefined && <span className="absolute left-2 top-2 rounded-full bg-plate-blue px-2.5 py-0.5 text-sm font-bold text-white">Portada</span>}
                 {m.kind === "video" && m.preview && <span className="absolute inset-x-0 bottom-0 bg-iron/85 px-2 py-1 text-sm font-bold text-white">Video</span>}
               </div>
               {m.progress === undefined && (
@@ -225,7 +225,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
             </li>
           ))}
           <li>
-            <label className="grid aspect-square cursor-pointer place-items-center rounded border-2 border-dashed border-steel p-3 text-center font-bold hover:border-iron hover:bg-white has-focus-visible:outline-3 has-focus-visible:outline-plate-blue">
+            <label className="grid aspect-square cursor-pointer place-items-center rounded-2xl border-2 transition-colors border-dashed border-steel p-3 text-center font-bold hover:border-iron hover:bg-white has-focus-visible:outline-3 has-focus-visible:outline-plate-blue">
               Agregar fotos o videos
               <input type="file" multiple accept="image/*,video/*" disabled={busy || processing} className="sr-only"
                 onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; void addFiles(files); }} />
@@ -259,7 +259,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
         <h2 className="text-xl font-bold">Precio y existencias</h2>
         <div className="mt-4 space-y-4">
           {variants.map((v, i) => (
-            <div key={v.id} className="grid grid-cols-2 gap-4 rounded-md bg-white p-4 sm:grid-cols-3">
+            <div key={v.id} className="grid grid-cols-2 gap-4 fade-in rounded-2xl bg-white p-4 sm:grid-cols-3">
               {(variants.length > 1 || v.label) && (
                 <div className="col-span-2 flex items-end gap-3 sm:col-span-3">
                   <label className="block flex-1 font-semibold">Sabor o tamaño
@@ -290,10 +290,10 @@ export function ProductForm({ product, categories }: { product: Product | null; 
       <section className="mt-10 space-y-1">
         <h2 className="text-xl font-bold">En la tienda</h2>
         <label className="flex min-h-11 items-center gap-3 font-semibold">
-          <input name="active" type="checkbox" defaultChecked={product?.active ?? true} className="h-5 w-5 accent-plate-green" /> Mostrar en la tienda
+          <input name="active" type="checkbox" defaultChecked={product?.active ?? true} className="switch" /> Mostrar en la tienda
         </label>
         <label className="flex min-h-11 items-center gap-3 font-semibold">
-          <input name="featured" type="checkbox" defaultChecked={product?.featured} className="h-5 w-5 accent-plate-green" /> Destacar al inicio del catálogo
+          <input name="featured" type="checkbox" defaultChecked={product?.featured} className="switch" /> Destacar al inicio del catálogo
         </label>
       </section>
 
@@ -311,7 +311,7 @@ export function ProductForm({ product, categories }: { product: Product | null; 
         </section>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-knurl bg-white">
+      <div className="fixed inset-x-0 bottom-0 z-10 bg-white/95 shadow-[0_-6px_24px_rgb(22_32_44/0.1)] backdrop-blur">
         <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-end">
           {errors.length > 0 && (
             <ul role="alert" className="max-h-32 flex-1 overflow-y-auto font-semibold text-plate-red">{errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
